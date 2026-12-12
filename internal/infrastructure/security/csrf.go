@@ -53,7 +53,8 @@ func (c *CSRF) Valid(token string) bool {
 	return hmac.Equal([]byte(parts[1]), []byte(c.signature(parts[0])))
 }
 
-func (c *CSRF) setCookie(w http.ResponseWriter, token string) {
+// SetCookie writes the signed token cookie with the configured attributes.
+func (c *CSRF) SetCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     CSRFCookieName,
 		Value:    token,
@@ -79,7 +80,7 @@ func (c *CSRF) Middleware(next http.Handler) http.Handler {
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 				return
 			}
-			c.setCookie(w, token)
+			c.SetCookie(w, token)
 		}
 		if isStateChanging(r.Method) {
 			submitted := r.FormValue(CSRFFormField)

@@ -1,0 +1,46 @@
+<go:methods GET/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    pageNumber := web.ParsePage(r)
+    pagination, err := valueobjects.NewPagination(pageNumber, 10)
+    if err != nil {
+        http.Error(w, "internal server error", http.StatusInternalServerError)
+        return
+    }
+    posts, err := web.Services(r).Publishing.ListPublished(r.Context(), pagination)
+    if err != nil {
+        http.Error(w, "internal server error", http.StatusInternalServerError)
+        return
+    }
+    visible, hasNext := web.Paginate(posts, 10)
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{
+        Title: "Artigos",
+        Description: "Todos os artigos publicados sobre GHP, Go e arquitetura.",
+    }))
+    r = r.WithContext(web.WithPosts(r.Context(), visible))
+    r = r.WithContext(web.WithPageInfo(r.Context(), web.PageInfo{
+        Page: pageNumber, HasNext: hasNext, BasePath: "/posts",
+    }))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../partials/header.ghp"/>
+<go:require "../partials/flash.ghp"/>
+<main class="shell page-main">
+  <p class="eyebrow">Acervo</p>
+  <h1>Artigos</h1>
+  <p class="page-lead">Conteúdo publicado sobre o GHP, a aplicação e os testes que a sustentam.</p>
+  <go:require "../components/post-card.ghp"/>
+  <go:require "../components/pagination.ghp"/>
+</main>
+<go:require "../partials/footer.ghp"/>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<go:methods GET/>
+<go:import (
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    if !web.RequireAdmin(w, r) {
+        return
+    }
+    page, _ := valueobjects.NewPagination(1, 50)
+    all, _ := web.Services(r).Publishing.ListAll(r.Context(), page)
+    tags, _ := web.Services(r).Publishing.ListTags(r.Context())
+    pending, _ := web.Services(r).Comment.CountPending(r.Context())
+    drafts := 0
+    published := 0
+    for _, item := range all {
+        if item.IsPublished() {
+            published++
+        } else {
+            drafts++
+        }
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: "Painel", Description: "Administração do GHP Blog."}))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../partials/header.ghp"/>
+<go:require "../partials/flash.ghp"/>
+<main class="shell page-main admin">
+  <p class="eyebrow">Administração</p>
+  <h1>Painel</h1>
+  <go:require "../partials/admin-nav.ghp"/>
+  <div class="stats">
+    <div class="stat"><span class="stat__value"><go= published /></span><span class="stat__label">Publicados</span></div>
+    <div class="stat"><span class="stat__value"><go= drafts /></span><span class="stat__label">Rascunhos</span></div>
+    <div class="stat"><span class="stat__value"><go= len(tags) /></span><span class="stat__label">Tags</span></div>
+    <div class="stat"><span class="stat__value"><go= pending /></span><span class="stat__label">Comentários pendentes</span></div>
+  </div>
+  <p><a class="button" href="/admin/posts/new">Novo artigo</a></p>
+</main>
+<go:require "../partials/footer.ghp"/>
+</body>
+</html>

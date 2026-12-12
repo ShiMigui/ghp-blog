@@ -1,0 +1,62 @@
+<go:methods GET/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/entities"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    rawSlug := r.PathValue("slug")
+    tagSlug, slugErr := valueobjects.NewTagSlug(rawSlug)
+    tag, tagErr := web.Services(r).Publishing.GetTagBySlug(r.Context(), tagSlug)
+    notFound := slugErr != nil || tagErr != nil || tag == nil
+    pageNumber := web.ParsePage(r)
+    pagination, pageErr := valueobjects.NewPagination(pageNumber, 10)
+    posts := []entities.Post{}
+    hasNext := false
+    if !notFound && pageErr == nil {
+        found, listErr := web.Services(r).Publishing.ListPublishedByTag(r.Context(), tagSlug, pagination)
+        if listErr == nil {
+            posts, hasNext = web.Paginate(found, 10)
+        }
+    } else if pageErr != nil {
+        notFound = true
+    }
+    if notFound {
+        w.WriteHeader(http.StatusNotFound)
+    }
+    title := "Tag não encontrada"
+    if !notFound {
+        title = "Tag: " + tag.Name().String()
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: title, Description: "Artigos publicados com a tag " + rawSlug}))
+    r = r.WithContext(web.WithPosts(r.Context(), posts))
+    r = r.WithContext(web.WithPageInfo(r.Context(), web.PageInfo{
+        Page: pageNumber, HasNext: hasNext, BasePath: "/tags/" + rawSlug,
+    }))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../partials/header.ghp"/>
+<go:require "../partials/flash.ghp"/>
+<main class="shell page-main">
+  <go:if notFound/>
+  <section class="not-found">
+    <h1>Tag não encontrada</h1>
+    <a class="button" href="/posts">Ver artigos</a>
+  </section>
+  <go:else/>
+  <p class="eyebrow">Tag</p>
+  <h1><go= tag.Name().String() /></h1>
+  <p class="page-lead">Artigos publicados sobre <go= tag.Name().String() />.</p>
+  <go:endif/>
+  <go:require "../components/post-card.ghp"/>
+  <go:require "../components/pagination.ghp"/>
+</main>
+<go:require "../partials/footer.ghp"/>
+</body>
+</html>

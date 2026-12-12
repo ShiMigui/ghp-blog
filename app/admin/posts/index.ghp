@@ -1,0 +1,78 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    if !web.RequireAdmin(w, r) {
+        return
+    }
+    if r.Method == http.MethodPost {
+        id, idErr := valueobjects.ParsePostID(r.FormValue("post_id"))
+        action := r.FormValue("action")
+        if idErr == nil {
+            switch action {
+            case "publish":
+                _ = web.Services(r).Publishing.PublishPost(r.Context(), id)
+            case "unpublish":
+                _ = web.Services(r).Publishing.UnpublishPost(r.Context(), id)
+            case "delete":
+                _ = web.Services(r).Publishing.DeletePost(r.Context(), id)
+            }
+        }
+        web.RedirectWithFlash(w, r, "/admin/posts", "Ação aplicada ao artigo.")
+        return
+    }
+    page, _ := valueobjects.NewPagination(1, 50)
+    posts, _ := web.Services(r).Publishing.ListAll(r.Context(), page)
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: "Artigos", Description: "Gerenciar artigos."}))
+    r = r.WithContext(web.WithPosts(r.Context(), posts))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../../partials/header.ghp"/>
+<go:require "../../partials/flash.ghp"/>
+<main class="shell page-main admin">
+  <p class="eyebrow">Administração</p>
+  <h1>Artigos</h1>
+  <go:require "../../partials/admin-nav.ghp"/>
+  <p><a class="button" href="/admin/posts/new">Novo artigo</a></p>
+  <div class="admin-list">
+    <go:for _, item := range posts/>
+    <div class="admin-row">
+      <div>
+        <strong><go= item.Title().String() /></strong>
+        <p class="muted">/<go= item.Slug().String() /> · <go= item.Status().String() /></p>
+      </div>
+      <div class="row-actions">
+        <a class="button button--ghost" href="/admin/posts/<go= item.ID().String() />">Editar</a>
+        <form method="POST" action="/admin/posts">
+          <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+          <input type="hidden" name="post_id" value="<go= item.ID().String() />" />
+          <go:if item.IsPublished()/>
+          <input type="hidden" name="action" value="unpublish" />
+          <button class="button button--ghost" type="submit">Despublicar</button>
+          <go:else/>
+          <input type="hidden" name="action" value="publish" />
+          <button class="button button--ghost" type="submit">Publicar</button>
+          <go:endif/>
+        </form>
+        <form method="POST" action="/admin/posts" onsubmit="return confirm('Excluir este artigo?');">
+          <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+          <input type="hidden" name="post_id" value="<go= item.ID().String() />" />
+          <input type="hidden" name="action" value="delete" />
+          <button class="button button--danger" type="submit">Excluir</button>
+        </form>
+      </div>
+    </div>
+    <go:endfor/>
+  </div>
+</main>
+<go:require "../../partials/footer.ghp"/>
+</body>
+</html>

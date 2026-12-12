@@ -22,6 +22,7 @@ const (
 	containerKey contextKey = iota
 	csrfKey
 	flashKey
+	nonceKey
 )
 
 // RequestValues is installed once by middleware for every request.
@@ -29,12 +30,14 @@ type RequestValues struct {
 	Container *application.Container
 	CSRFToken string
 	Flash     string
+	Nonce     string
 }
 
 func WithValues(ctx context.Context, values RequestValues) context.Context {
 	ctx = context.WithValue(ctx, containerKey, values.Container)
 	ctx = context.WithValue(ctx, csrfKey, values.CSRFToken)
-	return context.WithValue(ctx, flashKey, values.Flash)
+	ctx = context.WithValue(ctx, flashKey, values.Flash)
+	return context.WithValue(ctx, nonceKey, values.Nonce)
 }
 
 // Services returns the application container for the current request.

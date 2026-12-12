@@ -1,0 +1,38 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/infrastructure/security"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+)/>
+<go
+    if r.Method == http.MethodPost {
+        if cookie, err := r.Cookie(security.SessionCookieName); err == nil && cookie.Value != "" {
+            _ = web.Services(r).Identity.Logout(r.Context(), cookie.Value)
+        }
+        web.SignOut(w, r)
+        web.RedirectWithFlash(w, r, "/", "Você saiu da conta.")
+        return
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{
+        Title: "Sair",
+        Description: "Encerrar a sessão administrativa.",
+    }))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "partials/head.ghp"/>
+</head>
+<body>
+<go:require "partials/header.ghp"/>
+<main class="shell page-main auth-page">
+  <h1>Encerrar sessão</h1>
+  <p>Confirme para sair da conta administrativa.</p>
+  <form method="POST" action="/logout" class="auth-form">
+    <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+    <button class="button" type="submit">Sair</button>
+  </form>
+</main>
+<go:require "partials/footer.ghp"/>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go headerUser, headerErr := web.CurrentUser(r)/>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="/">GHP<span>Blog</span></a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a class="nav-link <go= web.Active(r, "home") />" href="/">Início</a>
+      <a class="nav-link <go= web.Active(r, "posts") />" href="/posts">Artigos</a>
+      <a class="nav-link <go= web.Active(r, "about") />" href="/about">Sobre</a>
+      <go:if headerErr == nil && headerUser != nil/>
+      <a class="nav-link <go= web.Active(r, "admin") />" href="/admin">Admin</a>
+      <form class="logout-form" method="POST" action="/logout">
+        <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+        <button class="nav-link nav-button" type="submit">Sair</button>
+      </form>
+      <go:else/>
+      <a class="nav-link nav-login" href="/login">Entrar</a>
+      <go:endif/>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Alternar tema" aria-pressed="false">
+      <span aria-hidden="true">◐</span>
+    </button>
+  </div>
+</header>

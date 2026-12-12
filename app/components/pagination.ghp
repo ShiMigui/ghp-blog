@@ -1,0 +1,17 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go pageInfo := web.PageInfoFrom(r)/>
+<go:if (pageInfo.Page > 1 || pageInfo.HasNext)/>
+<nav class="pagination" aria-label="Paginação">
+  <go:if (pageInfo.Page > 1)/>
+  <a class="button button--ghost" href="<go= pageInfo.BasePath />?page=<go= pageInfo.Page - 1 />">Anterior</a>
+  <go:else/>
+  <span class="pagination__spacer"></span>
+  <go:endif/>
+  <span class="pagination__current">Página <go= pageInfo.Page /></span>
+  <go:if pageInfo.HasNext/>
+  <a class="button button--ghost" href="<go= pageInfo.BasePath />?page=<go= pageInfo.Page + 1 />">Próxima</a>
+  <go:else/>
+  <span class="pagination__spacer"></span>
+  <go:endif/>
+</nav>
+<go:endif/>

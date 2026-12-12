@@ -1,0 +1,18 @@
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+}
+
+@mixin surface {
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+@mixin respond($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}

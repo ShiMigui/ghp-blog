@@ -1,0 +1,17 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go headView := web.PageViewFrom(r)/>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="<go= headView.Description />" />
+<title><go= headView.Title /> — GHP Blog</title>
+<link rel="stylesheet" href="/public/css/style.css" />
+<script nonce="<go= web.NonceFrom(r) />">
+(function () {
+  try {
+    var stored = localStorage.getItem('ghp-blog-theme');
+    var dark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (dark) document.documentElement.classList.add('dark');
+  } catch (error) {}
+})();
+</script>

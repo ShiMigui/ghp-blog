@@ -1,0 +1,48 @@
+@use "../abstracts/mixins" as *;
+
+.comment {
+  @include surface;
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+
+  &__meta {
+    color: var(--color-text-muted);
+    font-family: var(--font-code);
+    font-size: 0.75rem;
+    margin-bottom: var(--space-2);
+  }
+
+  &__body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.comments {
+  margin-top: var(--space-7);
+  max-width: var(--reading-width);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+
+  &__current {
+    color: var(--color-text-muted);
+    font-family: var(--font-code);
+    font-size: 0.8rem;
+  }
+
+  &__spacer {
+    width: 5.5rem;
+  }
+}
+
+.not-found {
+  @include surface;
+  padding: var(--space-6);
+}

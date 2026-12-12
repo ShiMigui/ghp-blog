@@ -1,0 +1,53 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+)/>
+<go
+    loginError := ""
+    if r.Method == http.MethodPost {
+        sessionID, authErr := web.Services(r).Identity.Authenticate(
+            r.Context(), r.FormValue("username"), r.FormValue("password"))
+        if authErr != nil {
+            loginError = "Usuário ou senha inválidos."
+        } else {
+            web.SignIn(w, r, sessionID)
+            http.Redirect(w, r, web.SafeRedirectPath(r.FormValue("next")), http.StatusSeeOther)
+            return
+        }
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{
+        Title: "Entrar",
+        Description: "Acesso administrativo do GHP Blog.",
+    }))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "partials/head.ghp"/>
+</head>
+<body>
+<go:require "partials/header.ghp"/>
+<go:require "partials/flash.ghp"/>
+<main class="shell page-main auth-page">
+  <h1>Entrar</h1>
+  <go:if loginError != ""/>
+  <p class="form-error" role="alert"><go= loginError /></p>
+  <go:endif/>
+  <form method="POST" action="/login" class="auth-form">
+    <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+    <input type="hidden" name="next" value="<go= web.SafeRedirectPath(r.URL.Query().Get("next")) />" />
+    <div class="field">
+      <label for="username">Usuário</label>
+      <input id="username" name="username" type="text" autocomplete="username" required maxlength="32" />
+    </div>
+    <div class="field">
+      <label for="password">Senha</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <button class="button" type="submit">Entrar</button>
+  </form>
+</main>
+<go:require "partials/footer.ghp"/>
+</body>
+</html>

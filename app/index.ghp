@@ -1,0 +1,81 @@
+<go:methods GET/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/entities"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    pageNumber := web.ParsePage(r)
+    pagination, err := valueobjects.NewPagination(pageNumber, 6)
+    if err != nil {
+        http.Error(w, "internal server error", http.StatusInternalServerError)
+        return
+    }
+    posts, err := web.Services(r).Publishing.ListPublished(r.Context(), pagination)
+    if err != nil {
+        http.Error(w, "internal server error", http.StatusInternalServerError)
+        return
+    }
+    visible, hasNext := web.Paginate(posts, 6)
+    tags, err := web.Services(r).Publishing.ListTags(r.Context())
+    if err != nil {
+        tags = nil
+    }
+    var featured *entities.Post
+    if (len(visible) > 0) {
+        featured = &visible[0]
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{
+        Title: "Início",
+        Description: "Artigos sobre GHP, Go e arquitetura, escritos em português.",
+    }))
+    r = r.WithContext(web.WithPosts(r.Context(), visible))
+    r = r.WithContext(web.WithTags(r.Context(), tags))
+    r = r.WithContext(web.WithPageInfo(r.Context(), web.PageInfo{
+        Page: pageNumber, HasNext: hasNext, BasePath: "/",
+    }))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "partials/head.ghp"/>
+</head>
+<body>
+<go:require "partials/header.ghp"/>
+<go:require "partials/flash.ghp"/>
+<main class="shell page-main">
+  <section class="hero">
+    <p class="eyebrow">GHP · Go · Arquitetura</p>
+    <h1>Aprender framework lendo código de verdade.</h1>
+    <p class="hero__lead">Este blog documenta uma aplicação real construída com o GHP: páginas compiladas, domínio isolado, PostgreSQL e conteúdo em Markdown.</p>
+  </section>
+
+  <go:if featured != nil/>
+  <section class="featured" aria-labelledby="featured-title">
+    <p class="section-label">Destaque</p>
+    <h2 id="featured-title"><a href="/posts/<go= featured.Slug().String() />"><go= featured.Title().String() /></a></h2>
+    <p><go= featured.Excerpt().String() /></p>
+    <a class="button" href="/posts/<go= featured.Slug().String() />">Ler artigo</a>
+  </section>
+  <go:endif/>
+
+  <section class="recent" aria-labelledby="recent-title">
+    <div class="section-heading">
+      <h2 id="recent-title">Artigos recentes</h2>
+      <a href="/posts">Ver todos</a>
+    </div>
+    <go:require "components/post-card.ghp"/>
+  </section>
+
+  <go:require "components/pagination.ghp"/>
+
+  <section class="about-teaser" aria-labelledby="about-title">
+    <h2 id="about-title">Sobre este projeto</h2>
+    <p>Uma publicação editorial sobre o GHP e suas integrações, com regras de negócio em Go e conteúdo escrito em português.</p>
+    <a href="/about">Conhecer o projeto</a>
+  </section>
+</main>
+<go:require "partials/footer.ghp"/>
+</body>
+</html>

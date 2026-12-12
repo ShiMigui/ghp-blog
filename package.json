@@ -1,0 +1,12 @@
+{
+  "name": "ghp-blog-styles",
+  "private": true,
+  "description": "Dart Sass toolchain for the GHP Blog design system",
+  "scripts": {
+    "build:css": "sass --style=compressed --no-source-map styles/main.scss app/public/css/style.css",
+    "watch:css": "sass --watch --style=compressed --no-source-map styles/main.scss app/public/css/style.css"
+  },
+  "devDependencies": {
+    "sass": "^1.97.0"
+  }
+}

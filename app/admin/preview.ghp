@@ -1,0 +1,14 @@
+<go:methods POST/>
+<go:import (
+    "io"
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+)/>
+<go
+    if _, err := web.CurrentUser(r); err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    w.Header().Set("Content-Type", "text/html; charset=utf-8")
+    io.WriteString(w, web.RenderMarkdown(r, r.FormValue("content")))
+/>

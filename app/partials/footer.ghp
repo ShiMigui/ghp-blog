@@ -1,0 +1,10 @@
+<footer class="site-footer">
+  <div class="shell footer-inner">
+    <p>GHP Blog — artigos sobre GHP, Go e arquitetura, escritos em português.</p>
+    <nav aria-label="Navegação do rodapé">
+      <a href="/">Início</a>
+      <a href="/posts">Artigos</a>
+      <a href="/about">Sobre</a>
+    </nav>
+  </div>
+</footer>

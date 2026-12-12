@@ -17,8 +17,11 @@ storage/
 uploads/
 public/uploads/
 
-# Compiled binary produced by `ghp build` / `go build`.
-app
+# Compiled binaries and generated route file (never ignore the app/ source tree).
+/build/
+/app/app
+/app/ghproutes.go
+/app/.debug/
 *.exe
 *.exe~
 *.dll
@@ -30,9 +33,8 @@ app
 .ghp/
 .sass-cache/
 
-# Node/npm (only used locally to compile SCSS).
+# Node/npm (only used to compile SCSS).
 node_modules/
-package-lock.json
 
 # Test binary, built with `go test -c`
 *.test

@@ -1,0 +1,29 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go cardPosts := web.PostsFrom(r)/>
+<go:for _, cardPost := range cardPosts/>
+<go
+  cardDate := cardPost.CreatedAt()
+  if cardPost.PublishedAt() != nil {
+    cardDate = *cardPost.PublishedAt()
+  }
+  cardTags := web.TagsForPost(r, &cardPost)
+  cardCover := cardPost.Cover().String()
+/>
+<article class="post-card">
+  <go:if cardCover != ""/>
+  <img class="post-card__cover" src="<go= cardCover />" alt="" loading="lazy" />
+  <go:endif/>
+  <div class="post-card__body">
+    <p class="post-card__meta"><time datetime="<go= cardDate.Format("2006-01-02") />"><go= web.FormatDate(cardDate) /></time> · <go= web.ReadingTime(cardPost.Content().String()) /> min de leitura</p>
+    <h3 class="post-card__title"><a href="/posts/<go= cardPost.Slug().String() />"><go= cardPost.Title().String() /></a></h3>
+    <p class="post-card__excerpt"><go= cardPost.Excerpt().String() /></p>
+    <go:if (len(cardTags) > 0)/>
+    <ul class="tag-list">
+      <go:for _, cardTag := range cardTags/>
+      <li><a href="/tags/<go= cardTag.Slug().String() />"><go= cardTag.Name().String() /></a></li>
+      <go:endfor/>
+    </ul>
+    <go:endif/>
+  </div>
+</article>
+<go:endfor/>

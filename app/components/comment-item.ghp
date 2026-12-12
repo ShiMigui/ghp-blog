@@ -1,0 +1,8 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go itemComments := web.CommentsFrom(r)/>
+<go:for _, itemComment := range itemComments/>
+<article class="comment">
+  <p class="comment__meta"><strong><go= itemComment.AuthorName().String() /></strong> · <time datetime="<go= itemComment.CreatedAt().Format("2006-01-02") />"><go= web.FormatDate(itemComment.CreatedAt()) /></time></p>
+  <p class="comment__body"><go= itemComment.Body().String() /></p>
+</article>
+<go:endfor/>
