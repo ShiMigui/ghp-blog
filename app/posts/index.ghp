@@ -38,7 +38,9 @@
   <p class="eyebrow">Acervo</p>
   <h1>Artigos</h1>
   <p class="page-lead">Conteúdo publicado sobre o GHP, a aplicação e os testes que a sustentam.</p>
-  <go:require "../components/post-card.ghp"/>
+  <div class="post-grid">
+    <go:require "../components/post-card.ghp"/>
+  </div>
   <go:require "../components/pagination.ghp"/>
 </main>
 <go:require "../partials/footer.ghp"/>

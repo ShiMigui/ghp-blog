@@ -81,7 +81,9 @@
     </div>
     <h2>Artigos relacionados</h2>
     <go:endif/>
-    <go:require "../components/post-card.ghp"/>
+    <div class="post-grid">
+      <go:require "../components/post-card.ghp"/>
+    </div>
     <section class="comments" id="comentarios" aria-labelledby="comments-title">
       <go:if !notFound/>
       <h2 id="comments-title">Comentários</h2>

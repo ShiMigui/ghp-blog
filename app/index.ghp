@@ -60,7 +60,7 @@
   </section>
   <go:endif/>
 
-  <section class="recent" aria-labelledby="recent-title">
+  <section class="recent post-grid" aria-labelledby="recent-title">
     <div class="section-heading">
       <h2 id="recent-title">Artigos recentes</h2>
       <a href="/posts">Ver todos</a>
