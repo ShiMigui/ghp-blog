@@ -8,16 +8,9 @@
   var preview = editor.querySelector("[data-markdown-preview]");
   var timer = null;
 
-  function cookieValue(name) {
-    var parts = document.cookie.split(";");
-    for (var i = 0; i < parts.length; i += 1) {
-      var item = parts[i].trim();
-      if (item.indexOf(name + "=") === 0) {
-        return decodeURIComponent(item.slice(name.length + 1));
-      }
-    }
-    return "";
-  }
+  // The CSRF cookie is HttpOnly, so JavaScript reads the token rendered by
+  // the server into the page instead of document.cookie.
+  var csrfMeta = document.querySelector('meta[name="csrf-token"]');
 
   function render() {
     if (!source || !preview) return;
@@ -27,7 +20,7 @@
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        "X-CSRF-Token": cookieValue("csrf_token")
+        "X-CSRF-Token": csrfMeta ? csrfMeta.getAttribute("content") : ""
       },
       body: body.toString()
     })

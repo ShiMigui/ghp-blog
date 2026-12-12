@@ -136,6 +136,31 @@ func TestGHPApplication(t *testing.T) {
 		t.Fatalf("authenticated admin: %d", response.StatusCode)
 	}
 
+	// Markdown preview: authenticated, CSRF-protected, sanitized HTML fragment.
+	previewRequest, err := http.NewRequest(
+		http.MethodPost, base+"/admin/preview",
+		strings.NewReader(url.Values{"content": {"# Prévia\n\n<script>alert(1)</script>"}}.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	previewRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	previewRequest.Header.Set("X-CSRF-Token", token)
+	previewResponse, err := client.Do(previewRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previewBody, _ := io.ReadAll(previewResponse.Body)
+	previewResponse.Body.Close()
+	if previewResponse.StatusCode != http.StatusOK {
+		t.Fatalf("preview POST: %d", previewResponse.StatusCode)
+	}
+	if !strings.Contains(string(previewBody), "<h1") {
+		t.Fatalf("preview did not render Markdown: %s", previewBody)
+	}
+	if strings.Contains(string(previewBody), "<script>") {
+		t.Fatalf("preview returned unsanitized HTML: %s", previewBody)
+	}
+
 	bad := url.Values{"csrf_token": {"invalid"}, "username": {"root"}, "password": {"senha-forte"}}
 	if response := post(t, client, base+"/login", bad); response.StatusCode != http.StatusForbidden {
 		t.Fatalf("invalid CSRF should be 403: %d", response.StatusCode)
