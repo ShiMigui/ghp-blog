@@ -1,12 +1,38 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# The planning/spec README is kept local only and must never be published.
+README.md
+
+# Environment files (only the committed example is allowed).
+.env
+.env.*
+!.env.example
+
+# Local secrets and credentials.
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Generated uploads and local storage (never commit user content).
+storage/
+uploads/
+public/uploads/
+
+# Compiled binary produced by `ghp build` / `go build`.
+app
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+
+# Debug builds and tool caches.
+.debug/
+.ghp/
+.sass-cache/
+
+# Node/npm (only used locally to compile SCSS).
+node_modules/
+package-lock.json
 
 # Test binary, built with `go test -c`
 *.test
@@ -25,9 +51,6 @@ profile.cov
 # Go workspace file
 go.work
 go.work.sum
-
-# env file
-.env
 
 # Editor/IDE
 # .idea/
