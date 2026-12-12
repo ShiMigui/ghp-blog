@@ -54,7 +54,9 @@
   <h1><go= tag.Name().String() /></h1>
   <p class="page-lead">Artigos publicados sobre <go= tag.Name().String() />.</p>
   <go:endif/>
-  <go:require "../components/post-card.ghp"/>
+  <div class="post-grid">
+    <go:require "../components/post-card.ghp"/>
+  </div>
   <go:require "../components/pagination.ghp"/>
 </main>
 <go:require "../partials/footer.ghp"/>
