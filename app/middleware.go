@@ -83,6 +83,11 @@ func limitedRoute(r *http.Request) bool {
 	if r.Method != http.MethodPost {
 		return false
 	}
+	// Markdown preview is a read-only render used on every editor keystroke;
+	// it must not consume the login/admin submission budget.
+	if r.URL.Path == "/admin/preview" {
+		return false
+	}
 	return r.URL.Path == "/login" || strings.HasPrefix(r.URL.Path, "/posts/") || strings.HasPrefix(r.URL.Path, "/admin/")
 }
 
