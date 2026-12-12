@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -61,6 +62,7 @@ func TestGHPApplication(t *testing.T) {
 		"ROOT_PASS=senha-forte",
 		"SESSION_SECRET="+strings.Repeat("s", 40),
 		"STORAGE_PATH="+filepath.Join(t.TempDir(), "uploads"),
+		"RATE_LIMIT=100",
 		"PUBLIC_PATH=app/public",
 		"MIGRATIONS_PATH=internal/infrastructure/persistence/postgres/migrations",
 	)
@@ -89,7 +91,7 @@ func TestGHPApplication(t *testing.T) {
 		Timeout: 5 * time.Second,
 	}
 
-	for _, path := range []string{"/", "/posts", "/posts/ghp-visao-geral", "/tags/ghp", "/about", "/login"} {
+	for _, path := range []string{"/", "/posts", "/about", "/login"} {
 		response := get(t, client, base+path)
 		if response.StatusCode != http.StatusOK {
 			t.Fatalf("GET %s: %d", path, response.StatusCode)
@@ -139,16 +141,79 @@ func TestGHPApplication(t *testing.T) {
 		t.Fatalf("invalid CSRF should be 403: %d", response.StatusCode)
 	}
 
+	// Create an article through the GHP editor so the test does not depend
+	// on seed data or on the order of other integration tests.
+	newPost := url.Values{
+		"csrf_token": {token},
+		"title":      {"HTTP Integration"},
+		"content":    {"# Teste\n\nTexto publicado."},
+		"published":  {"on"},
+	}
+	response = post(t, client, base+"/admin/posts/new", newPost)
+	if response.StatusCode != http.StatusSeeOther {
+		t.Fatalf("create post: %d", response.StatusCode)
+	}
+	response.Body.Close()
+	response = get(t, client, base+"/posts")
+	listing, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	match := regexp.MustCompile(`href="/posts/([a-z0-9-]+)"`).FindSubmatch(listing)
+	if len(match) != 2 {
+		t.Fatalf("no published article found in listing: %s", listing)
+	}
+	articlePath := "/posts/" + string(match[1])
+	response = get(t, client, base+articlePath)
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s: %d", articlePath, response.StatusCode)
+	}
+	response.Body.Close()
+
 	commentForm := url.Values{
 		"csrf_token":  {token},
 		"author_name": {"Visitante"},
 		"content":     {"Ótimo artigo"},
 	}
-	response = post(t, client, base+"/posts/ghp-visao-geral", commentForm)
+	response = post(t, client, base+articlePath, commentForm)
 	if response.StatusCode != http.StatusSeeOther {
 		t.Fatalf("comment POST: %d", response.StatusCode)
 	}
 	response.Body.Close()
+
+	xssForm := url.Values{
+		"csrf_token":  {token},
+		"author_name": {"Visitante"},
+		"content":     {"<script>alert('xss')</script>"},
+	}
+	response = post(t, client, base+articlePath, xssForm)
+	response.Body.Close()
+	response = get(t, client, base+"/admin/comments")
+	moderationPage, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	commentMatches := regexp.MustCompile(`name="comment_id" value="([a-f0-9-]+)"`).FindAllSubmatch(moderationPage, -1)
+	if len(commentMatches) == 0 {
+		t.Fatalf("no pending comments in moderation page: %s", moderationPage)
+	}
+	for _, commentMatch := range commentMatches {
+		approve := url.Values{
+			"csrf_token": {token},
+			"comment_id": {string(commentMatch[1])},
+			"action":     {"approve"},
+		}
+		response = post(t, client, base+"/admin/comments", approve)
+		if response.StatusCode != http.StatusSeeOther {
+			t.Fatalf("moderation POST: %d", response.StatusCode)
+		}
+		response.Body.Close()
+	}
+	response = get(t, client, base+articlePath)
+	xssBody, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	if strings.Contains(string(xssBody), "<script>alert('xss')</script>") {
+		t.Fatal("comment rendered as trusted HTML")
+	}
+	if !strings.Contains(string(xssBody), "&lt;script&gt;") {
+		t.Fatal("comment was not escaped")
+	}
 
 	logout := post(t, client, base+"/logout", url.Values{"csrf_token": {token}})
 	if logout.StatusCode != http.StatusSeeOther {
