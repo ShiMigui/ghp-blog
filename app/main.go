@@ -94,7 +94,7 @@ func main() {
 	handler := withMiddleware(mux, middlewareConfig{
 		container: container,
 		csrf:      csrf,
-		limiter:   security.NewLimiter(5, time.Minute),
+		limiter:   security.NewLimiter(cfg.RateLimit, time.Minute),
 	})
 
 	server := &http.Server{

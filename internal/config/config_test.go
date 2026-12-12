@@ -24,6 +24,18 @@ func TestDevelopmentDefaults(t *testing.T) {
 	}
 }
 
+func TestRateLimitValidation(t *testing.T) {
+	t.Setenv("RATE_LIMIT", "12")
+	cfg, err := config.Load()
+	if err != nil || cfg.RateLimit != 12 {
+		t.Fatalf("rate limit override failed: %+v %v", cfg, err)
+	}
+	t.Setenv("RATE_LIMIT", "0")
+	if _, err := config.Load(); err == nil {
+		t.Fatal("invalid rate limit accepted")
+	}
+}
+
 func TestProductionRequiresStrongSecrets(t *testing.T) {
 	withEnv(t, map[string]string{
 		"APP_ENV":        "production",

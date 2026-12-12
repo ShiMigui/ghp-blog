@@ -38,6 +38,7 @@ type Config struct {
 	MaxUploadSize int64
 	PublicPath    string
 	LogLevel      string
+	RateLimit     int
 }
 
 func Load() (Config, error) {
@@ -61,6 +62,14 @@ func Load() (Config, error) {
 		MaxUploadSize: 5 << 20,
 		PublicPath:    get("PUBLIC_PATH", "public"),
 		LogLevel:      get("LOG_LEVEL", "info"),
+		RateLimit:     5,
+	}
+	if raw := os.Getenv("RATE_LIMIT"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 {
+			return Config{}, fmt.Errorf("RATE_LIMIT must be a positive integer")
+		}
+		cfg.RateLimit = n
 	}
 	if raw := os.Getenv("MAX_UPLOAD_SIZE"); raw != "" {
 		n, err := strconv.ParseInt(raw, 10, 64)

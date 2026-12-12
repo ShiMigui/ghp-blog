@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Sass
+        run: npm ci
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: Vet backend
+        run: go vet ./...
+
+      - name: Test backend
+        run: go test ./...
+
+      - name: Test backend with race detector
+        run: go test -race ./...
+
+      - name: Compile SCSS
+        run: npm run build:css
+
+  ghp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build GHP CLI from source
+        run: |
+          git clone --depth 1 https://github.com/GHP-GoLang-Framework/ghp.git /tmp/ghp
+          cd /tmp/ghp
+          if git apply --check "$GITHUB_WORKSPACE/docker/ghp-route-alias.patch" 2>/dev/null; then
+            git apply "$GITHUB_WORKSPACE/docker/ghp-route-alias.patch"
+          fi
+          go build -o /tmp/bin/ghp ./src/cmd
+
+      - name: Build application pages
+        run: printf '\n' | /tmp/bin/ghp build -p . -e app -o /tmp/blog-app
+
+      - name: Vet generated app
+        working-directory: app
+        run: go vet ./...
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: blog_test
+          POSTGRES_USER: blog
+          POSTGRES_PASSWORD: blog
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U blog -d blog_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      INTEGRATION_DB: "1"
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "55433"
+      TEST_DB_NAME: blog_test
+      TEST_DB_USER: blog
+      TEST_DB_PASS: blog
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Repository integration test
+        run: go test ./internal/infrastructure/persistence/postgres/... -run TestRepositoriesAgainstPostgres
+
+      - name: Build GHP CLI from source
+        run: |
+          git clone --depth 1 https://github.com/GHP-GoLang-Framework/ghp.git /tmp/ghp
+          cd /tmp/ghp
+          if git apply --check "$GITHUB_WORKSPACE/docker/ghp-route-alias.patch" 2>/dev/null; then
+            git apply "$GITHUB_WORKSPACE/docker/ghp-route-alias.patch"
+          fi
+          go build -o /tmp/bin/ghp ./src/cmd
+
+      - name: HTTP integration test
+        env:
+          GHP_BIN: /tmp/bin/ghp
+          RATE_LIMIT: "100"
+        run: go test ./tests/... -run TestGHPApplication
