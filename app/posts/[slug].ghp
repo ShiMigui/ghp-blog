@@ -1,0 +1,116 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "io"
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/entities"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    slug, slugErr := valueobjects.NewPostSlug(r.PathValue("slug"))
+    article, articleErr := web.Services(r).Publishing.GetPublishedBySlug(r.Context(), slug)
+    notFound := slugErr != nil || articleErr != nil || article == nil
+    commentError := ""
+    if notFound {
+        w.WriteHeader(http.StatusNotFound)
+    } else if r.Method == http.MethodPost {
+        _, commentErr := web.Services(r).Comment.Create(
+            r.Context(), slug.String(), r.FormValue("author_name"), r.FormValue("content"))
+        if commentErr != nil {
+            commentError = "Não foi possível enviar o comentário. Verifique os campos e tente novamente."
+        } else {
+            web.RedirectWithFlash(w, r, "/posts/"+slug.String()+"#comentarios", "Comentário enviado para moderação.")
+            return
+        }
+    }
+    related := []entities.Post{}
+    comments := []entities.Comment{}
+    articleTags := []entities.Tag{}
+    articleHTML := ""
+    if !notFound {
+        related, _ = web.Services(r).Publishing.Related(r.Context(), article.ID(), 3)
+        comments, _ = web.Services(r).Comment.ListApproved(
+            r.Context(), article.ID(), valueobjects.Pagination{Page: 1, PageSize: 50})
+        articleTags = web.TagsForPost(r, article)
+        articleHTML = web.RenderMarkdown(r, article.Content().String())
+    }
+    title := "Post não encontrado"
+    description := "Artigo indisponível."
+    if !notFound {
+        title = article.Title().String()
+        description = article.Excerpt().String()
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: title, Description: description}))
+    r = r.WithContext(web.WithPost(r.Context(), article))
+    r = r.WithContext(web.WithPosts(r.Context(), related))
+    r = r.WithContext(web.WithComments(r.Context(), comments))
+    r = r.WithContext(web.WithTags(r.Context(), articleTags))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../partials/header.ghp"/>
+<go:require "../partials/flash.ghp"/>
+<main class="shell page-main">
+  <go:if notFound/>
+  <section class="not-found">
+    <h1>Post não encontrado</h1>
+    <p>O endereço solicitado não corresponde a um artigo publicado.</p>
+    <a class="button" href="/posts">Ver artigos</a>
+  </section>
+  <go:endif/>
+  <article class="article">
+    <go:if !notFound/>
+    <header class="article__header">
+      <p class="eyebrow">Artigo</p>
+      <h1><go= article.Title().String() /></h1>
+      <p class="article__excerpt"><go= article.Excerpt().String() /></p>
+    </header>
+    <go:endif/>
+    <go:require "../components/post-meta.ghp"/>
+    <go:require "../components/tag-list.ghp"/>
+    <go:if !notFound/>
+    <go:if article.Cover().String() != ""/>
+    <img class="article__cover" src="<go= article.Cover().String() />" alt="" />
+    <go:endif/>
+    <div class="article__content prose">
+      <go io.WriteString(w, articleHTML) />
+    </div>
+    <h2>Artigos relacionados</h2>
+    <go:endif/>
+    <go:require "../components/post-card.ghp"/>
+    <section class="comments" id="comentarios" aria-labelledby="comments-title">
+      <go:if !notFound/>
+      <h2 id="comments-title">Comentários</h2>
+      <go:if (len(comments) == 0)/>
+      <p class="muted">Nenhum comentário aprovado ainda.</p>
+      <go:endif/>
+      <go:endif/>
+      <go:require "../components/comment-item.ghp"/>
+      <go:if !notFound/>
+      <h3>Deixe um comentário</h3>
+      <go:if commentError != ""/>
+      <p class="form-error" role="alert"><go= commentError /></p>
+      <go:endif/>
+      <form method="POST" action="/posts/<go= slug.String() />" class="comment-form">
+        <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+        <div class="field">
+          <label for="author_name">Nome</label>
+          <input id="author_name" name="author_name" type="text" required maxlength="80" />
+        </div>
+        <div class="field">
+          <label for="content">Comentário</label>
+          <textarea id="content" name="content" rows="5" required maxlength="5000"></textarea>
+        </div>
+        <button class="button" type="submit">Enviar comentário</button>
+      </form>
+      <go:endif/>
+    </section>
+  </article>
+</main>
+<go:require "../partials/footer.ghp"/>
+</body>
+</html>

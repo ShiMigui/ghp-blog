@@ -1,0 +1,75 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/application/publishing"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    if !web.RequireAdmin(w, r) {
+        return
+    }
+    formError := ""
+    if r.Method == http.MethodPost {
+        action := r.FormValue("action")
+        if action == "create" {
+            _, createErr := web.Services(r).Publishing.CreateTag(r.Context(), publishing.TagInput{
+                Name: r.FormValue("name"), Slug: r.FormValue("slug"),
+            })
+            if createErr != nil {
+                formError = "Não foi possível criar a tag. Verifique nome e slug."
+            } else {
+                web.RedirectWithFlash(w, r, "/admin/tags", "Tag criada.")
+                return
+            }
+        } else {
+            id, idErr := valueobjects.ParseTagID(r.FormValue("tag_id"))
+            if idErr == nil {
+                _ = web.Services(r).Publishing.DeleteTag(r.Context(), id)
+            }
+            web.RedirectWithFlash(w, r, "/admin/tags", "Tag excluída.")
+            return
+        }
+    }
+    tags, _ := web.Services(r).Publishing.ListTags(r.Context())
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: "Tags", Description: "Gerenciar tags."}))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../../partials/header.ghp"/>
+<go:require "../../partials/flash.ghp"/>
+<main class="shell page-main admin">
+  <p class="eyebrow">Administração</p>
+  <h1>Tags</h1>
+  <go:require "../../partials/admin-nav.ghp"/>
+  <go:if formError != ""/>
+  <p class="form-error" role="alert"><go= formError /></p>
+  <go:endif/>
+  <form method="POST" action="/admin/tags" class="inline-form">
+    <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+    <input type="hidden" name="action" value="create" />
+    <div class="field"><label for="name">Nome</label><input id="name" name="name" type="text" required maxlength="50" /></div>
+    <div class="field"><label for="slug">Slug (opcional)</label><input id="slug" name="slug" type="text" maxlength="200" /></div>
+    <button class="button" type="submit">Adicionar tag</button>
+  </form>
+  <ul class="admin-tag-list">
+    <go:for _, item := range tags/>
+    <li>
+      <go= item.Name().String() /> <span class="muted">/<go= item.Slug().String() /></span>
+      <form method="POST" action="/admin/tags">
+        <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+        <input type="hidden" name="action" value="delete" />
+        <input type="hidden" name="tag_id" value="<go= item.ID().String() />" />
+        <button class="button button--ghost" type="submit">Excluir</button>
+      </form>
+    </li>
+    <go:endfor/>
+  </ul>
+</main>
+<go:require "../../partials/footer.ghp"/>
+</body>
+</html>

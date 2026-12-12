@@ -169,6 +169,12 @@ func (s *Service) DeletePost(ctx context.Context, id valueobjects.PostID) error 
 	return s.posts.Delete(ctx, id)
 }
 
+// SavePost persists an already-mutated aggregate. It is used when a page
+// changes only the cover reference, without editing the post fields.
+func (s *Service) SavePost(ctx context.Context, post *entities.Post) error {
+	return s.posts.Save(ctx, post)
+}
+
 func (s *Service) ListPublished(ctx context.Context, page valueobjects.Pagination) ([]entities.Post, error) {
 	return s.posts.ListPublished(ctx, page)
 }
@@ -231,6 +237,11 @@ func (s *Service) EnsureTags(ctx context.Context, names []string) ([]valueobject
 
 func (s *Service) ListTags(ctx context.Context) ([]entities.Tag, error) {
 	return s.tags.ListAll(ctx)
+}
+
+// GetTagBySlug resolves a tag for public tag pages.
+func (s *Service) GetTagBySlug(ctx context.Context, slug valueobjects.TagSlug) (*entities.Tag, error) {
+	return s.tags.FindBySlug(ctx, slug)
 }
 
 func (s *Service) CreateTag(ctx context.Context, in TagInput) (*entities.Tag, error) {

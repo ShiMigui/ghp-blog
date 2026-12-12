@@ -1,0 +1,79 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "net/http"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    if !web.RequireAdmin(w, r) {
+        return
+    }
+    if r.Method == http.MethodPost {
+        id, idErr := valueobjects.ParseCommentID(r.FormValue("comment_id"))
+        action := r.FormValue("action")
+        if idErr == nil {
+            switch action {
+            case "approve", "reject", "pending":
+                _ = web.Services(r).Comment.Moderate(r.Context(), id, action)
+            case "delete":
+                _ = web.Services(r).Comment.Delete(r.Context(), id)
+            }
+        }
+        web.RedirectWithFlash(w, r, "/admin/comments", "Comentário atualizado.")
+        return
+    }
+    page, _ := valueobjects.NewPagination(1, 50)
+    pending, _ := web.Services(r).Comment.ListPending(r.Context(), page)
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: "Comentários", Description: "Moderação de comentários."}))
+    r = r.WithContext(web.WithComments(r.Context(), pending))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../../partials/header.ghp"/>
+<go:require "../../partials/flash.ghp"/>
+<main class="shell page-main admin">
+  <p class="eyebrow">Administração</p>
+  <h1>Comentários</h1>
+  <go:require "../../partials/admin-nav.ghp"/>
+  <go:if (len(pending) == 0)/>
+  <p class="muted">Nenhum comentário aguardando moderação.</p>
+  <go:else/>
+  <div class="admin-list">
+    <go:for _, item := range pending/>
+    <div class="admin-row">
+      <div>
+        <strong><go= item.AuthorName().String() /></strong>
+        <p><go= item.Body().String() /></p>
+      </div>
+      <div class="row-actions">
+        <form method="POST" action="/admin/comments">
+          <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+          <input type="hidden" name="comment_id" value="<go= item.ID().String() />" />
+          <input type="hidden" name="action" value="approve" />
+          <button class="button" type="submit">Aprovar</button>
+        </form>
+        <form method="POST" action="/admin/comments">
+          <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+          <input type="hidden" name="comment_id" value="<go= item.ID().String() />" />
+          <input type="hidden" name="action" value="reject" />
+          <button class="button button--ghost" type="submit">Rejeitar</button>
+        </form>
+        <form method="POST" action="/admin/comments">
+          <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+          <input type="hidden" name="comment_id" value="<go= item.ID().String() />" />
+          <input type="hidden" name="action" value="delete" />
+          <button class="button button--danger" type="submit">Excluir</button>
+        </form>
+      </div>
+    </div>
+    <go:endfor/>
+  </div>
+  <go:endif/>
+</main>
+<go:require "../../partials/footer.ghp"/>
+</body>
+</html>

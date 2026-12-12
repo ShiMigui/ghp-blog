@@ -1,0 +1,130 @@
+@use "../abstracts/mixins" as *;
+
+.shell {
+  width: min(100% - 2rem, var(--shell-width));
+  margin-inline: auto;
+}
+
+.page-main {
+  padding-block: var(--space-7) var(--space-8);
+  min-height: calc(100vh - 16rem);
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--color-background) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: var(--border);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 4rem;
+}
+
+.brand {
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: -0.02em;
+
+  span {
+    color: var(--color-primary);
+  }
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.nav-link {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+
+  &.active,
+  &:hover {
+    color: var(--color-primary);
+  }
+}
+
+.logout-form {
+  display: inline;
+}
+
+.nav-button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 1.1rem;
+
+  &:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+.site-footer {
+  border-top: var(--border);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  padding-block: var(--space-6);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+
+  p {
+    margin: 0;
+  }
+
+  nav {
+    display: flex;
+    gap: var(--space-4);
+  }
+}
+
+@include respond(48rem) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-2);
+  }
+
+  .main-nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .theme-toggle {
+    margin-left: auto;
+  }
+}

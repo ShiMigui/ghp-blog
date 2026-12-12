@@ -1,0 +1,74 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "net/http"
+    "strings"
+    "github.com/ShiMigui/ghp-blog/internal/application/publishing"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+)/>
+<go
+    currentUser, authErr := web.CurrentUser(r)
+    if authErr != nil || currentUser == nil {
+        http.Redirect(w, r, "/login?next=/admin/posts/new", http.StatusSeeOther)
+        return
+    }
+    formError := ""
+    if r.Method == http.MethodPost {
+        rawTags := r.FormValue("tags")
+        names := []string{}
+        for _, name := range strings.Split(rawTags, ",") {
+            if strings.TrimSpace(name) != "" {
+                names = append(names, strings.TrimSpace(name))
+            }
+        }
+        created, createErr := web.Services(r).Publishing.CreatePost(r.Context(), currentUser.ID(), publishing.PostInput{
+            Title:     r.FormValue("title"),
+            Slug:      r.FormValue("slug"),
+            Excerpt:   r.FormValue("excerpt"),
+            Content:   r.FormValue("content"),
+            TagNames:  names,
+            Published: r.FormValue("published") == "on",
+        })
+        if createErr != nil {
+            formError = "Não foi possível salvar o artigo. Verifique os campos."
+        } else {
+            web.RedirectWithFlash(w, r, "/admin/posts/"+created.ID().String(), "Artigo criado.")
+            return
+        }
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: "Novo artigo", Description: "Editor de artigos."}))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../../partials/header.ghp"/>
+<go:require "../../partials/flash.ghp"/>
+<main class="shell page-main admin">
+  <p class="eyebrow">Administração</p>
+  <h1>Novo artigo</h1>
+  <go:require "../../partials/admin-nav.ghp"/>
+  <go:if formError != ""/>
+  <p class="form-error" role="alert"><go= formError /></p>
+  <go:endif/>
+  <form method="POST" action="/admin/posts/new" class="editor" data-markdown-editor>
+    <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+    <div class="editor__fields">
+      <div class="field"><label for="title">Título</label><input id="title" name="title" type="text" required maxlength="200" /></div>
+      <div class="field"><label for="slug">Slug (vazio para gerar)</label><input id="slug" name="slug" type="text" maxlength="200" /></div>
+      <div class="field"><label for="excerpt">Resumo</label><textarea id="excerpt" name="excerpt" rows="3" maxlength="300"></textarea></div>
+      <div class="field"><label for="tags">Tags (separadas por vírgula)</label><input id="tags" name="tags" type="text" /></div>
+      <div class="field field--check"><input id="published" name="published" type="checkbox" /><label for="published">Publicar agora</label></div>
+    </div>
+    <div class="editor__split">
+      <div class="field"><label for="content">Markdown</label><textarea id="content" name="content" rows="24" required data-markdown-source></textarea></div>
+      <div class="preview"><h2>Prévia</h2><div class="prose" data-markdown-preview></div></div>
+    </div>
+    <button class="button" type="submit">Salvar artigo</button>
+  </form>
+</main>
+<go:require "../../partials/footer.ghp"/>
+<script src="/public/js/editor.js" defer></script>
+</body>
+</html>

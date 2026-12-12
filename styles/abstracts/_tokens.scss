@@ -1,0 +1,63 @@
+:root {
+  --color-background: #F8F7F4;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F0EFEB;
+  --color-text: #252525;
+  --color-text-muted: #77736D;
+  --color-heading: #171717;
+  --color-border: #E5E2DC;
+  --color-primary: #B84A35;
+  --color-primary-hover: #963A29;
+  --color-link: #A43D2B;
+  --color-success: #347A54;
+  --color-danger: #B93838;
+
+  --font-heading: Georgia, Charter, "Times New Roman", serif;
+  --font-body: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-code: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --shell-width: 1160px;
+  --reading-width: 720px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --radius: 4px;
+  --border: 1px solid var(--color-border);
+}
+
+html.dark {
+  --color-background: #171717;
+  --color-surface: #202020;
+  --color-surface-muted: #292929;
+  --color-text: #D6D3CE;
+  --color-text-muted: #96918A;
+  --color-heading: #F5F3EF;
+  --color-border: #353535;
+  --color-primary: #D8755E;
+  --color-primary-hover: #EA8C75;
+  --color-link: #E38A72;
+  --color-success: #65AD83;
+  --color-danger: #E16A6A;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.light) {
+    --color-background: #171717;
+    --color-surface: #202020;
+    --color-surface-muted: #292929;
+    --color-text: #D6D3CE;
+    --color-text-muted: #96918A;
+    --color-heading: #F5F3EF;
+    --color-border: #353535;
+    --color-primary: #D8755E;
+    --color-primary-hover: #EA8C75;
+    --color-link: #E38A72;
+    --color-success: #65AD83;
+    --color-danger: #E16A6A;
+  }
+}

@@ -1,0 +1,5 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go flashMessage := web.FlashFrom(r)/>
+<go:if flashMessage != ""/>
+<div class="flash" role="status"><go= flashMessage /></div>
+<go:endif/>

@@ -1,0 +1,7 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<nav class="admin-nav" aria-label="Navegação administrativa">
+  <a class="nav-link <go= web.Active(r, "admin") />" href="/admin">Painel</a>
+  <a class="nav-link" href="/admin/posts">Artigos</a>
+  <a class="nav-link" href="/admin/tags">Tags</a>
+  <a class="nav-link" href="/admin/comments">Comentários</a>
+</nav>

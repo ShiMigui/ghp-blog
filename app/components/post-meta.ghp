@@ -1,0 +1,17 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go metaPost := web.PostFrom(r)/>
+<go:if metaPost != nil/>
+<go
+  metaDate := metaPost.CreatedAt()
+  if metaPost.PublishedAt() != nil {
+    metaDate = *metaPost.PublishedAt()
+  }
+/>
+<p class="post-meta">
+  <time datetime="<go= metaDate.Format("2006-01-02") />"><go= web.FormatDate(metaDate) /></time>
+  <span aria-hidden="true">·</span>
+  <span><go= web.ReadingTime(metaPost.Content().String()) /> min de leitura</span>
+  <span aria-hidden="true">·</span>
+  <span><go= metaPost.Status().String() /></span>
+</p>
+<go:endif/>

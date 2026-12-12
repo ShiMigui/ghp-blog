@@ -1,0 +1,36 @@
+<go:methods GET/>
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{
+        Title: "Sobre",
+        Description: "Conheça a proposta editorial e técnica do GHP Blog.",
+    }))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "partials/head.ghp"/>
+</head>
+<body>
+<go:require "partials/header.ghp"/>
+<go:require "partials/flash.ghp"/>
+<main class="shell page-main prose about-page">
+  <p class="eyebrow">Sobre o projeto</p>
+  <h1>Um blog para estudar GHP com código real.</h1>
+  <p>O GHP Blog é uma aplicação de demonstração que combina páginas compiladas pelo GHP, regras de domínio isoladas, persistência em PostgreSQL, Markdown sanitizado e uma interface editorial em português.</p>
+
+  <h2>Princípios</h2>
+  <ul>
+    <li>O framework é a fonte autoritativa de sua própria sintaxe.</li>
+    <li>Regras de negócio ficam em entidades e Value Objects.</li>
+    <li>O conteúdo Markdown é canônico e renderizado com sanitização.</li>
+    <li>A interface respeita temas claros e escuros e funciona sem JavaScript.</li>
+  </ul>
+
+  <blockquote>O objetivo não é demonstrar recursos hipotéticos, mas documentar o que a aplicação realmente faz.</blockquote>
+
+  <p><a class="button" href="/posts">Explorar os artigos</a></p>
+</main>
+<go:require "partials/footer.ghp"/>
+</body>
+</html>

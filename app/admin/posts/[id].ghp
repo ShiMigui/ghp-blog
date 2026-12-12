@@ -1,0 +1,149 @@
+<go:methods (GET, POST)/>
+<go:import (
+    "io"
+    "net/http"
+    "strings"
+    "time"
+    "github.com/ShiMigui/ghp-blog/internal/application/publishing"
+    "github.com/ShiMigui/ghp-blog/internal/web"
+    "github.com/ShiMigui/ghp-blog/internal/domain/valueobjects"
+)/>
+<go
+    currentUser, authErr := web.CurrentUser(r)
+    if authErr != nil || currentUser == nil {
+        http.Redirect(w, r, "/login?next=/admin/posts/"+r.PathValue("id"), http.StatusSeeOther)
+        return
+    }
+    id, idErr := valueobjects.ParsePostID(r.PathValue("id"))
+    post, postErr := web.Services(r).Publishing.GetByID(r.Context(), id)
+    if idErr != nil || postErr != nil || post == nil {
+        w.WriteHeader(http.StatusNotFound)
+    }
+    formError := ""
+    if post != nil && r.Method == http.MethodPost {
+        action := r.FormValue("action")
+        switch action {
+        case "delete":
+            _ = web.Services(r).Publishing.DeletePost(r.Context(), id)
+            web.RedirectWithFlash(w, r, "/admin/posts", "Artigo excluído.")
+            return
+        case "cover":
+            file, _, fileErr := r.FormFile("cover")
+            if fileErr == nil {
+                maxSize := web.Services(r).Config.MaxUploadSize
+                data, readErr := io.ReadAll(io.LimitReader(file, maxSize+1))
+                file.Close()
+                if readErr == nil && int64(len(data)) <= maxSize {
+                    reference, uploadErr := web.Services(r).Media.UploadCover(r.Context(), data)
+                    if uploadErr == nil {
+                        old := post.Cover()
+                        post.Update(post.Title(), post.Slug(), post.Excerpt(), post.Content(), reference, time.Now())
+                        if saveErr := web.Services(r).Publishing.SavePost(r.Context(), post); saveErr == nil {
+                            _ = web.Services(r).Media.DeleteCover(r.Context(), old)
+                            web.RedirectWithFlash(w, r, "/admin/posts/"+id.String(), "Capa atualizada.")
+                            return
+                        }
+                    }
+                }
+            }
+            formError = "Não foi possível salvar a capa. Use JPEG, PNG ou WebP dentro do limite."
+        default:
+            rawTags := r.FormValue("tags")
+            names := []string{}
+            for _, name := range strings.Split(rawTags, ",") {
+                if strings.TrimSpace(name) != "" {
+                    names = append(names, strings.TrimSpace(name))
+                }
+            }
+            _, saveErr := web.Services(r).Publishing.UpdatePost(r.Context(), id, publishing.PostInput{
+                Title:     r.FormValue("title"),
+                Slug:      r.FormValue("slug"),
+                Excerpt:   r.FormValue("excerpt"),
+                Content:   r.FormValue("content"),
+                Cover:     post.Cover().String(),
+                TagNames:  names,
+                Published: r.FormValue("published") == "on",
+            })
+            if saveErr != nil {
+                formError = "Não foi possível salvar o artigo. Verifique os campos."
+            } else {
+                web.RedirectWithFlash(w, r, "/admin/posts/"+id.String(), "Artigo salvo.")
+                return
+            }
+        }
+    }
+    publishedChecked := ""
+    currentTags := ""
+    if post != nil {
+        if post.IsPublished() {
+            publishedChecked = "checked"
+        }
+        names := []string{}
+        for _, tag := range web.TagsForPost(r, post) {
+            names = append(names, tag.Name().String())
+        }
+        currentTags = strings.Join(names, ", ")
+    }
+    r = r.WithContext(web.WithPageView(r.Context(), web.PageView{Title: "Editar artigo", Description: "Editor de artigos."}))
+/>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<go:require "../../partials/head.ghp"/>
+</head>
+<body>
+<go:require "../../partials/header.ghp"/>
+<go:require "../../partials/flash.ghp"/>
+<main class="shell page-main admin">
+  <p class="eyebrow">Administração</p>
+  <h1>Editar artigo</h1>
+  <go:require "../../partials/admin-nav.ghp"/>
+  <go:if post == nil/>
+  <p class="form-error">Artigo não encontrado.</p>
+  <go:else/>
+  <go:if formError != ""/>
+  <p class="form-error" role="alert"><go= formError /></p>
+  <go:endif/>
+  <form method="POST" action="/admin/posts/<go= id.String() />" class="editor" data-markdown-editor>
+    <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+    <input type="hidden" name="action" value="save" />
+    <div class="editor__fields">
+      <div class="field"><label for="title">Título</label><input id="title" name="title" type="text" required maxlength="200" value="<go= post.Title().String() />" /></div>
+      <div class="field"><label for="slug">Slug</label><input id="slug" name="slug" type="text" maxlength="200" value="<go= post.Slug().String() />" /></div>
+      <div class="field"><label for="excerpt">Resumo</label><textarea id="excerpt" name="excerpt" rows="3" maxlength="300"><go= post.Excerpt().String() /></textarea></div>
+      <div class="field"><label for="tags">Tags (separadas por vírgula)</label><input id="tags" name="tags" type="text" value="<go= currentTags />" /></div>
+      <div class="field field--check"><input id="published" name="published" type="checkbox" <go= publishedChecked /> /><label for="published">Publicado</label></div>
+    </div>
+    <div class="editor__split">
+      <div class="field"><label for="content">Markdown</label><textarea id="content" name="content" rows="24" required data-markdown-source><go= post.Content().String() /></textarea></div>
+      <div class="preview"><h2>Prévia</h2><div class="prose" data-markdown-preview></div></div>
+    </div>
+    <button class="button" type="submit">Salvar artigo</button>
+  </form>
+
+  <section class="cover-manager">
+    <h2>Capa</h2>
+    <go:if post.Cover().String() != ""/>
+    <img class="cover-preview" src="<go= post.Cover().String() />" alt="Capa atual" data-cover-preview />
+    <go:else/>
+    <div class="cover-preview cover-preview--empty" data-cover-preview>Nenhuma capa</div>
+    <go:endif/>
+    <form method="POST" action="/admin/posts/<go= id.String() />" enctype="multipart/form-data" data-cover-form>
+      <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+      <input type="hidden" name="action" value="cover" />
+      <div class="field"><label for="cover">JPEG, PNG ou WebP (até 5 MB)</label><input id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
+      <button class="button" type="submit">Enviar capa</button>
+    </form>
+  </section>
+
+  <form method="POST" action="/admin/posts/<go= id.String() />" onsubmit="return confirm('Excluir este artigo?');">
+    <input type="hidden" name="csrf_token" value="<go= web.CSRFFrom(r) />" />
+    <input type="hidden" name="action" value="delete" />
+    <button class="button button--danger" type="submit">Excluir artigo</button>
+  </form>
+  <go:endif/>
+</main>
+<go:require "../../partials/footer.ghp"/>
+<script src="/public/js/editor.js" defer></script>
+</body>
+</html>

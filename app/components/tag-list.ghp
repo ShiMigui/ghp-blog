@@ -1,0 +1,9 @@
+<go:import ("github.com/ShiMigui/ghp-blog/internal/web")/>
+<go listTags := web.TagsFrom(r)/>
+<go:if (len(listTags) > 0)/>
+<ul class="tag-list">
+  <go:for _, listTag := range listTags/>
+  <li><a href="/tags/<go= listTag.Slug().String() />"><go= listTag.Name().String() /></a></li>
+  <go:endfor/>
+</ul>
+<go:endif/>
